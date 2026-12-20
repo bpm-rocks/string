@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
+. bpm
+bpm::include unittest
+unittest::run
+
+unittest::setup() {
+    . ../libstring
+}
+
+unittest::case::prefixLines-one-line() {
+    local result
+
+    string::prefixLines result "> " "text" || return 1
+    [[ "$result" == "> text" ]]
+}
+
+unittest::case::prefixLines-example() {
+    local lines result
+
+    printf -v lines "one\ntwo\n"
+    string::prefixLines result "Look:  " "$lines" || return 1
+    [[ "$result" == $'Look:  one\nLook:  two\nLook:  ' ]]
+}
+
+unittest::case::prefixLines-empty() {
+    local result
+
+    string::prefixLines result "> " "" || return 1
+    [[ "$result" == "> " ]]
+}
+
+unittest::case::prefixLines-converts-newlines() {
+    local result
+
+    string::prefixLines result "-" $'a\r\nb\rc\nd' || return 1
+    [[ "$result" == $'-a\n-b\n-c\n-d' ]]
+}
+
+# Bash 5.2 and newer replace "&" in the replacement of ${var//x/y} with the
+# matched text unless the replacement is quoted.
+unittest::case::prefixLines-ampersand() {
+    local result
+
+    string::prefixLines result "a&b " $'one\ntwo' || return 1
+    [[ "$result" == $'a&b one\na&b two' ]]
+}
+
+unittest::case::prefixLines-backslash() {
+    local result
+
+    string::prefixLines result '\\ ' $'one\ntwo' || return 1
+    [[ "$result" == $'\\\\ one\n\\\\ two' ]]
+}
+
+unittest::case::prefixLines-glob-characters() {
+    local result
+
+    string::prefixLines result '* [a] ' $'one\ntwo' || return 1
+    [[ "$result" == $'* [a] one\n* [a] two' ]]
+}
