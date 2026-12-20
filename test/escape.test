@@ -31,3 +31,18 @@ unittest::case::escape-spaces() {
     string::escape result "one two"
     [[ "$result" == "one\\ two" ]]
 }
+
+unittest::case::escape-special-characters() {
+    local result value
+
+    string::escape result "a'b" "\$x" "*" || return 1
+    eval "value=($result)"
+    [[ "${#value[@]}" -eq 3 && "${value[0]}" == "a'b" && "${value[1]}" == "\$x" && "${value[2]}" == "*" ]]
+}
+
+unittest::case::escape-empty-string() {
+    local result
+
+    string::escape result "" || return 1
+    [[ "$result" == "''" ]]
+}

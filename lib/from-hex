@@ -13,10 +13,9 @@
 string::fromHex() {
     local hex maxPos pos result
 
-    hex=$(
-        shopt -s extglob
-        echo "${2//[^a-fA-F0-9]}"
-    )
+    # List the characters instead of using ranges, which can match other
+    # characters in some locales.
+    hex=${2//[^0123456789abcdefABCDEF]/}
     maxPos=$((${#hex} / 2))
     result=""
     pos=0
@@ -26,6 +25,8 @@ string::fromHex() {
         pos=$((pos + 1))
     done
 
+    # The format only contains \xHH escapes built from hex digits above.
+    # shellcheck disable=SC2059
     printf -v result "$result"
 
     local "${1-}" && assign::value "$1" "$result"
