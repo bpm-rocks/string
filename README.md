@@ -100,7 +100,7 @@ Split a string into an array.
 
 * $1 - Destination variable name.
 * $2 - The string to split.
-* $3 - Optional, the delimeter, defaults to a space.
+* $3 - Optional, the delimiter, defaults to a space.
 
 Examples
 

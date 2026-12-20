@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
+. bpm
+bpm::include unittest
+unittest::run
+
+unittest::setup() {
+    . ../libstring
+}
+
+unittest::case::trim-whitespace() {
+    local result
+
+    string::trim result $' \t\r\n a  b \n\t ' || return 1
+    [[ "$result" == "a  b" ]]
+}
+
+unittest::case::trim-nothing-to-trim() {
+    local result
+
+    string::trim result "a b" || return 1
+    [[ "$result" == "a b" ]]
+}
+
+unittest::case::trim-only-whitespace() {
+    local result
+
+    string::trim result $' \n\t ' || return 1
+    [[ "$result" == "" ]]
+}
+
+unittest::case::trim-keeps-glob-characters() {
+    local result
+
+    string::trim result " * " || return 1
+    [[ "$result" == "*" ]]
+}

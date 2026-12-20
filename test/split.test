@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
+. bpm
+bpm::include unittest
+unittest::run
+
+unittest::setup() {
+    . ../libstring
+}
+
+unittest::case::split-default-delimiter() {
+    local result
+
+    string::split result "a b c d" || return 1
+    [[ "${#result[@]}" -eq 4 && "${result[0]}" == a && "${result[1]}" == b && "${result[2]}" == c && "${result[3]}" == d ]]
+}
+
+unittest::case::split-custom-delimiter() {
+    local result
+
+    string::split result "one|two||three|" "|" || return 1
+    [[ "${#result[@]}" -eq 5 && "${result[0]}" == one && "${result[1]}" == two && "${result[2]}" == "" && "${result[3]}" == three && "${result[4]}" == "" ]]
+}
+
+unittest::case::split-multi-character-delimiter() {
+    local result
+
+    string::split result "a::b:c::" "::" || return 1
+    [[ "${#result[@]}" -eq 3 && "${result[0]}" == a && "${result[1]}" == "b:c" && "${result[2]}" == "" ]]
+}
+
+unittest::case::split-no-delimiter-found() {
+    local result
+
+    string::split result "abc" "," || return 1
+    [[ "${#result[@]}" -eq 1 && "${result[0]}" == abc ]]
+}
+
+unittest::case::split-empty-string() {
+    local result
+
+    string::split result "" "," || return 1
+    [[ "${#result[@]}" -eq 1 && "${result[0]}" == "" ]]
+}
+
+unittest::case::split-keeps-glob-characters() {
+    local result
+
+    string::split result "*.txt [ab]" || return 1
+    [[ "${#result[@]}" -eq 2 && "${result[0]}" == "*.txt" && "${result[1]}" == "[ab]" ]]
+}
+
+# The delimiter was used as a glob pattern.
+unittest::case::split-star-delimiter() {
+    local result
+
+    string::split result "a*b*c" "*" || return 1
+    [[ "${#result[@]}" -eq 3 && "${result[0]}" == a && "${result[1]}" == b && "${result[2]}" == c ]]
+}
+
+unittest::case::split-question-mark-delimiter() {
+    local result
+
+    string::split result "a.b?c" "?" || return 1
+    [[ "${#result[@]}" -eq 2 && "${result[0]}" == "a.b" && "${result[1]}" == c ]]
+}

@@ -31,3 +31,39 @@ unittest::case::indexOf-not-found() {
     string::indexOf result yz "Mary had a little lamb" || return 1
     [[ "$result" -eq -1 ]]
 }
+
+unittest::case::indexOf-middle() {
+    local result
+
+    string::indexOf result "had" "Mary had a little lamb" || return 1
+    [[ "$result" -eq 5 ]]
+}
+
+# The needle was used as a glob pattern.
+unittest::case::indexOf-star-not-found() {
+    local result
+
+    string::indexOf result "*" "abc" || return 1
+    [[ "$result" -eq -1 ]]
+}
+
+unittest::case::indexOf-star-found() {
+    local result
+
+    string::indexOf result "*" "a*b" || return 1
+    [[ "$result" -eq 1 ]]
+}
+
+unittest::case::indexOf-question-mark-not-found() {
+    local result
+
+    string::indexOf result "?" "abc" || return 1
+    [[ "$result" -eq -1 ]]
+}
+
+unittest::case::indexOf-bracket() {
+    local result
+
+    string::indexOf result "[a]" "xa[a]" || return 1
+    [[ "$result" -eq 2 ]]
+}

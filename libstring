@@ -76,7 +76,8 @@ string::fromHex() {
 string::indexOf() {
     local pos string
 
-    string=${3%%$2*}
+    # Quote the needle so glob characters in it are matched literally.
+    string=${3%%"$2"*}
     [[ "$string" == "$3" ]] && pos=-1 || pos=${#string}
 
     local "${1-}" && assign::value "$1" "$pos"
@@ -116,7 +117,7 @@ string::prefixLines() {
 #
 # $1 - Destination variable name.
 # $2 - The string to split.
-# $3 - Optional, the delimeter, defaults to a space.
+# $3 - Optional, the delimiter, defaults to a space.
 #
 # Examples
 #
@@ -137,9 +138,10 @@ string::split() {
     delim=${3:- }
     result=()
 
-    while [[ "$str" != "${str#*$delim}" ]]; do
-        result[${#result[@]}]=${str%%${delim}*}
-        str=${str#*$delim}
+    # Quote the delimiter so glob characters in it are matched literally.
+    while [[ "$str" != "${str#*"$delim"}" ]]; do
+        result[${#result[@]}]=${str%%"$delim"*}
+        str=${str#*"$delim"}
     done
 
     result[${#result[@]}]=$str
@@ -2977,9 +2979,16 @@ string::trimStrings() {
     while [[ "$current" != "$last" ]]; do
         last=$current
 
+        # Compare the flags instead of running them as commands, and quote
+        # what to remove so glob characters are matched literally.
         for remove in "$@"; do
-            $front && current="${current/#$remove}"
-            $back && current="${current/%$remove}"
+            if [[ "$front" == true ]]; then
+                current=${current/#"$remove"}
+            fi
+
+            if [[ "$back" == true ]]; then
+                current=${current/%"$remove"}
+            fi
         done
     done
 
