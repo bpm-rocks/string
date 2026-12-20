@@ -9,7 +9,8 @@
 string::indexOf() {
     local pos string
 
-    string=${3%%$2*}
+    # Quote the needle so glob characters in it are matched literally.
+    string=${3%%"$2"*}
     [[ "$string" == "$3" ]] && pos=-1 || pos=${#string}
 
     local "${1-}" && assign::value "$1" "$pos"

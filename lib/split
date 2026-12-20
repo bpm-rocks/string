@@ -3,7 +3,7 @@
 #
 # $1 - Destination variable name.
 # $2 - The string to split.
-# $3 - Optional, the delimeter, defaults to a space.
+# $3 - Optional, the delimiter, defaults to a space.
 #
 # Examples
 #
@@ -24,9 +24,10 @@ string::split() {
     delim=${3:- }
     result=()
 
-    while [[ "$str" != "${str#*$delim}" ]]; do
-        result[${#result[@]}]=${str%%${delim}*}
-        str=${str#*$delim}
+    # Quote the delimiter so glob characters in it are matched literally.
+    while [[ "$str" != "${str#*"$delim"}" ]]; do
+        result[${#result[@]}]=${str%%"$delim"*}
+        str=${str#*"$delim"}
     done
 
     result[${#result[@]}]=$str

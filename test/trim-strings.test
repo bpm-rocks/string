@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
+. bpm
+bpm::include unittest
+unittest::run
+
+unittest::setup() {
+    . ../libstring
+}
+
+unittest::case::trimStrings-both() {
+    local result
+
+    string::trimStrings result "xyxaxyx" true true x y || return 1
+    [[ "$result" == "a" ]]
+}
+
+unittest::case::trimStrings-front() {
+    local result
+
+    string::trimStrings result "xaxx" true false x || return 1
+    [[ "$result" == "axx" ]]
+}
+
+unittest::case::trimStrings-end() {
+    local result
+
+    string::trimStrings result "xxax" false true x || return 1
+    [[ "$result" == "xxa" ]]
+}
+
+unittest::case::trimStrings-neither() {
+    local result
+
+    string::trimStrings result "xax" false false x || return 1
+    [[ "$result" == "xax" ]]
+}
+
+unittest::case::trimStrings-repeated-string() {
+    local result
+
+    string::trimStrings result "ababcab" true true ab || return 1
+    [[ "$result" == "c" ]]
+}
+
+unittest::case::trimStrings-nothing-to-remove() {
+    local result
+
+    string::trimStrings result "abc" true true || return 1
+    [[ "$result" == "abc" ]]
+}
+
+# What to trim was used as a glob pattern, so "*" removed everything.
+unittest::case::trimStrings-star() {
+    local result
+
+    string::trimStrings result "*abc*" true true "*" || return 1
+    [[ "$result" == "abc" ]]
+}
+
+unittest::case::trimStrings-question-mark() {
+    local result
+
+    string::trimStrings result "abc?" true true "?" || return 1
+    [[ "$result" == "abc" ]]
+}
+
+unittest::case::trimStrings-bracket() {
+    local result
+
+    string::trimStrings result "a[a]" true true "[a]" || return 1
+    [[ "$result" == "a" ]]
+}
+
+# The trim flags were run as commands.
+trimStringsFlagCommand() {
+    trimStringsRan=true
+}
+
+unittest::case::trimStrings-flag-is-not-run() {
+    local result trimStringsRan
+
+    trimStringsRan=false
+    string::trimStrings result "xax" trimStringsFlagCommand trimStringsFlagCommand x
+    [[ "$trimStringsRan" == false && "$result" == "xax" ]]
+}

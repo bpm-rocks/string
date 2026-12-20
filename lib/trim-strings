@@ -21,9 +21,16 @@ string::trimStrings() {
     while [[ "$current" != "$last" ]]; do
         last=$current
 
+        # Compare the flags instead of running them as commands, and quote
+        # what to remove so glob characters are matched literally.
         for remove in "$@"; do
-            $front && current="${current/#$remove}"
-            $back && current="${current/%$remove}"
+            if [[ "$front" == true ]]; then
+                current=${current/#"$remove"}
+            fi
+
+            if [[ "$back" == true ]]; then
+                current=${current/%"$remove"}
+            fi
         done
     done
 

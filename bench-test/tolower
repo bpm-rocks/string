@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# bpm is found on PATH at runtime, so ShellCheck can not follow it.
+# shellcheck disable=SC1091
+
 . bpm
 bpm::include bench
 bpm::include string

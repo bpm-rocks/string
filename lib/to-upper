@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 if [[ "${BASH_VERSINFO[0]}" -gt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 2 ]]; then
-    # Converts a string to uppercase. Not locale-aware.
+    # Converts a string to uppercase. Uses Bash's built-in conversion, which
+    # depends on the current locale (LC_CTYPE); use string::toUpperFallback for
+    # Unicode conversion that does not depend on the locale.
     #
     # $1 - Destination variable name.
     # $2 - String to convert.

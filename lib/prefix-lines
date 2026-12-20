@@ -22,7 +22,8 @@ string::prefixLines() {
     output=${3//$'\r\n'/$'\n'}
     output=${output//$'\r'/$'\n'}
     output="$2$output"
-    output=${output//$'\n'/$'\n'$2}
+    # Quote the prefix; Bash 5.2+ replaces an unquoted "&" with the match.
+    output=${output//$'\n'/$'\n'"$2"}
 
     local "${1-}" && assign::value "$1" "$output"
 }

@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
 . bpm
 bpm::include unittest
 unittest::run
@@ -29,4 +33,22 @@ unittest::case::fromHex-non-hex() {
     local result
     string::fromHex result "hop 7-4.Z"
     [[ "$result" == "t" ]]
+}
+
+unittest::case::fromHex-uppercase() {
+    local result
+    string::fromHex result "4A4b"
+    [[ "$result" == "JK" ]]
+}
+
+unittest::case::fromHex-percent-is-not-a-format() {
+    local result
+    string::fromHex result "2564255c"
+    [[ "$result" == "%d%\\" ]]
+}
+
+unittest::case::fromHex-utf8() {
+    local result
+    string::fromHex result "C3A9"
+    [[ "$result" == "é" ]]
 }

@@ -4,7 +4,7 @@
 }
 
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -lt 2 ]]; then
-    #: Use the fallback because the faster method is not available.
+    # Bash before 4.2 has no built-in case conversion; use the fallback.
     string::toUpper() {
         string::toUpperFallback "$1" "$2"
     }

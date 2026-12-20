@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
 . bpm
 bpm::include unittest
 unittest::run
@@ -29,4 +33,16 @@ unittest::case::toLowerFallback-umlaut() {
     local result
     string::toLowerFallback result "Ä"
     [[ "$result" == "ä" ]]
+}
+
+unittest::case::toLower-mixed() {
+    local result
+    string::toLower result "Hello, World 123!"
+    [[ "$result" == "hello, world 123!" ]]
+}
+
+unittest::case::toLowerFallback-mixed() {
+    local result
+    string::toLowerFallback result "Hello, WÖRLD 123!"
+    [[ "$result" == "hello, wörld 123!" ]]
 }
