@@ -31,13 +31,15 @@ string::escape() {
 }
 
 
-# Hex decodes a string and writes it to stdout. Any non-hex characters are
-# ignored. Only decodes when there are two hex characters together, thus a
+# Hex decodes a string and stores the result in a variable. Any non-hex
+# characters are ignored. Only decodes when there are two hex characters together, thus a
 # hex string of "308" is decoded as simply "0" (hex 0x30) and the last "8"
 # character is ignored.
 #
-# $1 - Target variable name for the hex encoded string.
-# $2 - The string to encode.
+# Does not handle NULL characters; decoding stops at the first "00".
+#
+# $1 - Target variable name for the decoded string.
+# $2 - The hex encoded string to decode.
 #
 # Returns nothing.
 string::fromHex() {
@@ -145,7 +147,7 @@ string::split() {
 }
 
 
-# Hex encodes a string and writes it to stdout.
+# Hex encodes a string and stores the result in a variable.
 #
 # Does not handle NULL characters. Hexadecimal is in capital letters.
 #
@@ -178,7 +180,9 @@ string::toHex() {
 
 
 if [[ "${BASH_VERSINFO[0]}" -gt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 2 ]]; then
-    # Converts a string to lowercase.
+    # Converts a string to lowercase. Uses Bash's built-in conversion, which
+    # depends on the current locale (LC_CTYPE); use string::toLowerFallback for
+    # Unicode conversion that does not depend on the locale.
     #
     # $1 - Destination variable name.
     # $2 - String to convert.
@@ -1539,7 +1543,7 @@ string::toLowerFallback() {
 }
 
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -lt 2 ]]; then
-    #: Use the fallback because the faster method is not available.
+    # Bash before 4.2 has no built-in case conversion; use the fallback.
     string::toLower() {
         string::toLowerFallback "$1" "$2"
     }
@@ -1547,7 +1551,9 @@ fi
 
 
 if [[ "${BASH_VERSINFO[0]}" -gt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 2 ]]; then
-    # Converts a string to uppercase. Not locale-aware.
+    # Converts a string to uppercase. Uses Bash's built-in conversion, which
+    # depends on the current locale (LC_CTYPE); use string::toUpperFallback for
+    # Unicode conversion that does not depend on the locale.
     #
     # $1 - Destination variable name.
     # $2 - String to convert.
@@ -2925,7 +2931,7 @@ string::toUpperFallback() {
 }
 
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -lt 2 ]]; then
-    #: Use the fallback because the faster method is not available.
+    # Bash before 4.2 has no built-in case conversion; use the fallback.
     string::toUpper() {
         string::toUpperFallback "$1" "$2"
     }

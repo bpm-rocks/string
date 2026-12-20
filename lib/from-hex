@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Hex decodes a string and writes it to stdout. Any non-hex characters are
-# ignored. Only decodes when there are two hex characters together, thus a
+# Hex decodes a string and stores the result in a variable. Any non-hex
+# characters are ignored. Only decodes when there are two hex characters together, thus a
 # hex string of "308" is decoded as simply "0" (hex 0x30) and the last "8"
 # character is ignored.
 #
-# $1 - Target variable name for the hex encoded string.
-# $2 - The string to encode.
+# Does not handle NULL characters; decoding stops at the first "00".
+#
+# $1 - Target variable name for the decoded string.
+# $2 - The hex encoded string to decode.
 #
 # Returns nothing.
 string::fromHex() {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generate the string::toLower and string::toUpper functions from the
 # UnicodeData.txt database, available at
-# ftp://ftp.unicode.org/Public/9.0.0/ucd/UnicodeData.txt
+# https://www.unicode.org/Public/9.0.0/ucd/UnicodeData.txt
 #
 # $1 - Field number to use in UnicodeData.txt (12 = uppercase, 13 = lowercase)
 # $2 - Fragment template prefix
@@ -12,12 +12,11 @@ if [[ "${BASH_VERSINFO[0]}" -lt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BAS
     exit 1
 fi
 
-cd "${0%/*}/.."
+cd "${0%/*}/.." || exit 1
 
-. lib/split
 cat "fragments/$2.pre"
 
-while read line; do
+while read -r line; do
     # The lines are delimited by semicolons. This is like a worse form of
     # string::split
     fields=()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hex encodes a string and writes it to stdout.
+# Hex encodes a string and stores the result in a variable.
 #
 # Does not handle NULL characters. Hexadecimal is in capital letters.
 #
