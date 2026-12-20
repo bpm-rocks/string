@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# bpm is found on PATH and libstring is sourced relative to the test directory
+# at runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1091
+
 . bpm
 bpm::include unittest
 unittest::run

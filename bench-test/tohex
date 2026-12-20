@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# bpm is found on PATH at runtime, so ShellCheck can not follow it.
+# shellcheck disable=SC1091
+
 . bpm
 bpm::include bench
 
@@ -50,8 +53,12 @@ for input in '0123' '0 1 2' $'\xFF\xAA\x7F\x30\x11\x00'; do
     done
 done
 
+# These are used through the functions generated with eval below.
+# shellcheck disable=SC2034
 longString="This is a very long string that I want converted to hexadecimal. One two three four five. Probably a longer line than what most people convert."
+# shellcheck disable=SC2034
 shortString="Testing"
+# shellcheck disable=SC2034
 emptyString=""
 
 for scenario in emptyString longString shortString; do
