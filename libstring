@@ -161,7 +161,7 @@ string::split() {
 #
 # Returns nothing.
 string::toHex() {
-    local cmd hex IFS LC_CTYPE pattern
+    local fixed hex IFS LC_CTYPE pattern probe
 
     IFS=$' \n' # Work around crazy array slicing bug before bash 4.0-rc1.
     LC_CTYPE=C
@@ -178,9 +178,32 @@ string::toHex() {
 
         # Now convert to hex. Do not add quotes to $hex.
         eval "printf -v hex '${2//?/%02X}' $hex"
+
+        # Bytes 0x80-0xFF should become two hex digits, but Bash 3.2
+        # sign-extends them to 16 digits (FFFFFFFFFFFFFFC3) and Bash 5 with
+        # musl libc (Alpine) maps them to 0xDF80-0xDFFF (DFC3). Find out how
+        # long a high byte is here and keep only its last two digits. Bytes
+        # below 0x80 are always two digits starting with 0-7.
+        printf -v probe %02X "'"$'\xff'
+
+        if [[ "$probe" != FF ]]; then
+            fixed=
+
+            while [[ -n "$hex" ]]; do
+                if [[ "$hex" == [01234567]* ]]; then
+                    fixed=$fixed${hex:0:2}
+                    hex=${hex:2}
+                else
+                    fixed=$fixed${hex:${#probe}-2:2}
+                    hex=${hex:${#probe}}
+                fi
+            done
+
+            hex=$fixed
+        fi
     fi
 
-    local "$1" && assign::value "$1" "$hex"
+    local "${1-}" && assign::value "$1" "$hex"
 }
 
 

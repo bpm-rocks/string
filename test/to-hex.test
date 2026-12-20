@@ -8,7 +8,7 @@ bpm::include unittest
 unittest::run
 
 unittest::setup() {
-    . ../lib/to-hex
+    . ../libstring
 }
 
 unittest::case::toHex-empty() {
@@ -21,4 +21,23 @@ unittest::case::toHex-string() {
     local result
     string::toHex result "this is a string"
     [[ "$result" == "74686973206973206120737472696E67" ]]
+}
+
+unittest::case::toHex-special-characters() {
+    local result
+    string::toHex result $' \t\n\'"\\*?$'
+    [[ "$result" == "20090A27225C2A3F24" ]]
+}
+
+# Bash 3.2 sign-extended bytes 0x80-0xFF, giving FFFFFFFFFFFFFFC3.
+unittest::case::toHex-utf8() {
+    local result
+    string::toHex result "é"
+    [[ "$result" == "C3A9" ]]
+}
+
+unittest::case::toHex-high-bytes() {
+    local result
+    string::toHex result $'\x80\x0f\xff\x7f'
+    [[ "$result" == "800FFF7F" ]]
 }
