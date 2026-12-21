@@ -128,3 +128,52 @@ unittest::case::toUpperFallback-invalid-utf8() {
     string::toUpperFallback result $'a\xc3b\xe9z\xff\x80ä'
     [[ "$result" == $'A\xc3B\xe9Z\xff\x80Ä' ]]
 }
+
+# Runs every invalid or cut short UTF-8 case, short and long (long strings are
+# rebuilt in a loop on Bash before 4.2). Results are compared byte by byte.
+#
+# $1 - Function to call.
+invalidCases() {
+    local fn=$1
+
+    check() {
+        local expected i input result
+
+        input=$1
+        expected=$2
+
+        for ((i = 0; i < 6; i += 1)); do
+            input="$input$input"
+            expected="$expected$expected"
+        done
+
+        "$fn" result "$1" || return 1
+        (LC_ALL=C; [[ "$result" == "$2" ]]) || return 1
+        "$fn" result "$input" || return 1
+        (LC_ALL=C; [[ "$result" == "$expected" ]])
+    }
+
+    check $'\xc3' $'\xc3' || return 1
+    check $'\xc3\x89\xc3' $'\xc3\x89\xc3' || return 1
+    check $'\xc3\xa0\xc3\x89\xc3' $'\xc3\x80\xc3\x89\xc3' || return 1
+    check $'\xc4\xb1 \xc4' $'I \xc4' || return 1
+    check $'\xc4a\xc4\xb1' $'\xc4AI' || return 1
+    check $'\x80\xc3\xa0\xbf' $'\x80\xc3\x80\xbf' || return 1
+    check $'\xc3\xc3\xa0' $'\xc3\xc3\x80' || return 1
+    check $'\xf0\x90\x90a\xf0\x90\x90\xa8' $'\xf0\x90\x90A\xf0\x90\x90\x80' || return 1
+    check $'\xc0\x80\xc1\xbf\xe0\x80\x80\xed\xa0\x80\xf4\x90\x80\x80\xf5\x80\xff' $'\xc0\x80\xc1\xbf\xe0\x80\x80\xed\xa0\x80\xf4\x90\x80\x80\xf5\x80\xff' || return 1
+}
+
+unittest::case::toUpperFallback-invalid-utf8-current-locale() {
+    invalidCases string::toUpperFallback
+}
+
+unittest::case::toUpperFallback-invalid-utf8-c-locale() {
+    local LC_ALL=C
+    invalidCases string::toUpperFallback
+}
+
+unittest::case::toUpperFallback-invalid-utf8-utf8-locale() {
+    local LC_ALL=C.UTF-8
+    invalidCases string::toUpperFallback
+}

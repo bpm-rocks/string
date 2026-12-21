@@ -9,7 +9,7 @@
 #
 # Returns nothing.
 string::toUpperFallback() {
-    local LC_ALL=C char fast prefix rest result seen string
+    local LC_ALL=C char fast length prefix rest result seen string
 
     string=$2
     string=${string//a/A}
@@ -52,22 +52,35 @@ string::toUpperFallback() {
     # lengths and offsets count bytes.
     while prefix=${rest%%[^[:ascii:]]*}; [[ "${#prefix}" -lt "${#rest}" ]]; do
         rest=${rest:${#prefix}}
-        char=${rest:0:1}
 
-        # Use the whole UTF-8 sequence, based on its first byte.
-        case "$char" in
-            [$'\xc0'-$'\xdf'])
-                char=${rest:0:2}
+        # The first byte gives the length of the UTF-8 sequence.
+        case "${rest:0:1}" in
+            [$'\xc2'-$'\xdf'])
+                length=2
                 ;;
 
             [$'\xe0'-$'\xef'])
-                char=${rest:0:3}
+                length=3
                 ;;
 
-            [$'\xf0'-$'\xf7'])
-                char=${rest:0:4}
+            [$'\xf0'-$'\xf4'])
+                length=4
+                ;;
+
+            *)
+                length=1
                 ;;
         esac
+
+        char=${rest:0:length}
+
+        # Skip a byte that does not start a complete UTF-8 sequence (a
+        # continuation byte, an invalid first byte or a sequence that is cut
+        # short) without replacing anything.
+        if [[ "$length" -eq 1 || "${#char}" -ne "$length" || "${char:1}" == *[!$'\x80'-$'\xbf']* ]]; then
+            rest=${rest:1}
+            continue
+        fi
 
         if [[ -n "$fast" ]]; then
             rest=${rest//"$char"/}
@@ -81,7 +94,7 @@ string::toUpperFallback() {
             seen="$seen$char|"
         fi
 
-        if [[ "$STRING_UPPER_MAP" =~ "|$char"([^|]*) ]]; then
+        if [[ "$STRING_UPPER_MAP" =~ "|$char>"([^|]*) ]]; then
             if [[ -n "$fast" ]]; then
                 string=${string//"$char"/"${BASH_REMATCH[1]}"}
             else

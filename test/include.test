@@ -50,10 +50,10 @@ unittest::case::loading-defines-the-case-functions() {
 }
 
 unittest::case::loading-sets-the-case-tables() {
-    # Each table is one assignment of "|"-separated character pairs. The
+    # Each table is one assignment of "|"-separated "from>to" pairs. The
     # variables are expanded by the new shell.
     # shellcheck disable=SC2016
-    PATH="" "$BASH" -c '. ../libstring && [[ "$STRING_LOWER_MAP" == "|Àà|"*"|" && "$STRING_UPPER_MAP" == "|µΜ|"*"|" ]]'
+    PATH="" "$BASH" -c '. ../libstring && [[ "$STRING_LOWER_MAP" == "|À>à|"*"|" && "$STRING_UPPER_MAP" == "|µ>Μ|"*"|" ]]'
 }
 
 unittest::case::bpm-bundle-accepts-the-library() {

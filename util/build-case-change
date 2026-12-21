@@ -6,8 +6,9 @@
 # Writes fragments/$2.pre, then a single assignment of the mapping table to
 # the variable named $3, then fragments/$2.post. The table holds every simple
 # (one character to one character) mapping for code points above U+007F, as
-# "|" followed by the character and its mapping, encoded as UTF-8 and ending
-# with "|". ASCII letters are converted by the fragments.
+# "|", the character, ">" and its mapping, encoded as UTF-8, and ends with
+# "|". The delimiters make a lookup match only a whole character. ASCII
+# letters are converted by the fragments.
 #
 # Works with Bash 3.2 and newer in any locale: the UTF-8 bytes are built here
 # instead of using $'\U...', which needs Bash 4.2 and a UTF-8 locale.
@@ -60,7 +61,7 @@ while IFS=";" read -r -a fields; do
         else
             utf8 from "${fields[0]}"
             utf8 to "${fields[$1]}"
-            table="$table$from$to|"
+            table="$table$from>$to|"
         fi
     fi
 done < UnicodeData.txt
