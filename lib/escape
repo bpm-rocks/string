@@ -20,7 +20,7 @@ string::escape() {
 
     target="$1"
     shift
-    printf -v escaped " %q" "$@" || return $?
+    printf -v escaped " %q" "$@" || return
 
     local "$target" && assign::value "$target" "${escaped:1}"
 }

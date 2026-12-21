@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-
-# bpm is found on PATH at runtime, so ShellCheck can not follow it.
-# shellcheck disable=SC1091
-. bpm
-bpm::include assign
+# String manipulation functions. This file only defines functions; it needs the
+# assign library, which is listed in bpm.ini. `bpm::include string` and
+# `bpm bundle` load assign (and is) first.
 
 
 # Convert a string into a safely quoted string that's safe to pass around as an
@@ -27,7 +25,7 @@ string::escape() {
 
     target="$1"
     shift
-    printf -v escaped " %q" "$@" || return $?
+    printf -v escaped " %q" "$@" || return
 
     local "$target" && assign::value "$target" "${escaped:1}"
 }

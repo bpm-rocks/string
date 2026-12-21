@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# bpm is found on PATH at runtime, so ShellCheck can not follow it.
-# shellcheck disable=SC1091
+# bpm is found on PATH and libstring is sourced relative to this script at
+# runtime, so ShellCheck can not follow them.
+# shellcheck disable=SC1090,SC1091
 
 . bpm
 bpm::include bench
-bpm::include string
+bpm::include assign
+. "${0%/*}/../libstring"
 
 bench::test::tolower-bash42() {
     string::toLower result "Thing One And Thing Two Adventured"

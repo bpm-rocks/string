@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-
-# bpm is found on PATH at runtime, so ShellCheck can not follow it.
-# shellcheck disable=SC1091
-. bpm
-bpm::include assign
+# String manipulation functions. This file only defines functions; it needs the
+# assign library, which is listed in bpm.ini. `bpm::include string` and
+# `bpm bundle` load assign (and is) first.
