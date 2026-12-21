@@ -76,7 +76,7 @@ unittest::case::toLower-high-bytes-unchanged() {
             # shellcheck disable=SC2059
             printf -v byte "$byte"
             LC_ALL=$locale string::toLower result "a${byte}Z" || return 1
-            (LC_ALL=C; [[ "$result" == ?"$byte"? && "${#result}" -eq 3 ]]) || return 1
+            [[ "$result" == "a${byte}z" ]] || return 1
         done
     done
 }
