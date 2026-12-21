@@ -18,7 +18,7 @@ unittest::setup() {
     printf '[dependencies]\nis=./is\nassign=./assign\nstring=./string\n' > "$projectDir/bpm.ini" || return 1
     # The script's code is written as is, without expanding anything.
     # shellcheck disable=SC2016
-    printf '%s\n' '#!/usr/bin/env bash' '. bpm' 'bpm::include string' 'string::trim t "  Hello  "' 'string::toUpper u "$t"' 'string::toHex h "$u"' 'string::toUpperFallback f "ä𐐨"' 'echo "$u $h $f"' > "$projectDir/script" || return 1
+    printf '%s\n' '#!/usr/bin/env bash' '. bpm' 'bpm::include string' 'string::trim t "  Hello  "' 'string::toUpper u "$t"' 'string::toHex h "$u"' 'string::toLower l "ÄB"' 'echo "$u $h $l"' > "$projectDir/script" || return 1
     (cd "$projectDir" && HOME="$projectDir/home" bpm install > /dev/null 2>&1)
 }
 
@@ -30,7 +30,7 @@ unittest::case::bpm-include-loads-the-library-and-assign() {
     local result
 
     result=$(cd "$projectDir" && HOME="$projectDir/home" "$BASH" ./script)
-    [[ "$result" == "HELLO 48454C4C4F Ä𐐀" ]]
+    [[ "$result" == "HELLO 48454C4C4F Äb" ]]
 }
 
 unittest::case::loading-runs-no-commands() {
@@ -46,14 +46,17 @@ unittest::case::loading-does-not-load-bpm() {
 }
 
 unittest::case::loading-defines-the-case-functions() {
-    PATH="" "$BASH" -c '. ../libstring && declare -F string::toLower string::toUpper string::toLowerFallback string::toUpperFallback > /dev/null'
+    PATH="" "$BASH" -c '. ../libstring && declare -F string::toLower string::toUpper > /dev/null'
 }
 
-unittest::case::loading-sets-the-case-tables() {
-    # Each table is one assignment of "|"-separated "from>to" pairs. The
-    # variables are expanded by the new shell.
+# The Unicode case tables moved to the case library in 3.0.0.
+unittest::case::loading-sets-no-variables() {
+    local result
+
+    # The variables are expanded by the new shell.
     # shellcheck disable=SC2016
-    PATH="" "$BASH" -c '. ../libstring && [[ "$STRING_LOWER_MAP" == "|À>à|"*"|" && "$STRING_UPPER_MAP" == "|µ>Μ|"*"|" ]]'
+    result=$(PATH="" "$BASH" -c 'after= before=; before=$(compgen -v); . ../libstring; after=$(compgen -v); [[ "$after" == "$before" ]] && echo same')
+    [[ "$result" == "same" ]]
 }
 
 unittest::case::bpm-bundle-accepts-the-library() {
@@ -61,5 +64,5 @@ unittest::case::bpm-bundle-accepts-the-library() {
 
     (cd "$projectDir" && HOME="$projectDir/home" bpm bundle -o bundled script > /dev/null 2>&1) || return 1
     result=$(PATH=/bin:/usr/bin "$BASH" "$projectDir/bundled") || return 1
-    [[ "$result" == "HELLO 48454C4C4F Ä𐐀" ]]
+    [[ "$result" == "HELLO 48454C4C4F Äb" ]]
 }

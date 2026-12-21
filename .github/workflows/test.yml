@@ -27,9 +27,8 @@ jobs:
           bpm version
           bpm install
 
-      # libstring and the case conversion fallbacks are generated from the
-      # files in lib/, fragments/ and UnicodeData.txt. Rebuild everything and
-      # fail if the committed files do not match their sources.
+      # libstring is generated from the files in lib/. Rebuild it and fail if
+      # the committed file does not match its sources.
       - name: Check generated files are up to date
         run: |
           make -B
@@ -39,11 +38,14 @@ jobs:
         run: bpm run test
 
       # Mount the checkout at the same path: bpm stores absolute paths.
-      - name: Run tests with Bash 3.2
+      - name: Run tests with Bash 3.2 and 5.3
         run: |
-          docker run --rm -v "$PWD:$PWD" -v "$RUNNER_TEMP/bin/bpm:/bpmbin/bpm:ro" \
-            -w "$PWD" -e HOME=/tmp bash:3.2 \
-            bash -c 'PATH=/bpmbin:$PATH; bpm-modules/.bin/unittest test/*.test'
+          for version in 3.2 5.3; do
+            echo "Bash $version"
+            docker run --rm -v "$PWD:$PWD" -v "$RUNNER_TEMP/bin/bpm:/bpmbin/bpm:ro" \
+              -w "$PWD" -e HOME=/tmp "bash:$version" \
+              bash -c 'PATH=/bpmbin:$PATH; bpm-modules/.bin/unittest test/*.test'
+          done
 
       - name: ShellCheck
         run: |
