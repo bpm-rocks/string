@@ -36,12 +36,24 @@ Run `bpm install` to add the library with `assign` and `is`. Finally, use it in 
 Requirements
 ============
 
-* Bash 3.2 or newer. On Bash before 4.2, `string::toLower()` and `string::toUpper()` use the slower fallback functions because Bash has no built-in case conversion. The fallback functions are generated from the Unicode 9.0.0 character database (`UnicodeData.txt`).
+* Bash 3.2 or newer. On Bash before 4.2, `string::toLower()` and `string::toUpper()` use the slower fallback functions because Bash has no built-in case conversion (see [Case conversion fallback](#case-conversion-fallback)).
 * bpm 2.x (`bpm=>=2.0.0 <3.0.0` in `bpm.ini`). bpm 1.x installs string 1.x.
 * [assign](https://github.com/bpm-rocks/assign) `^2.0.0`, which needs [is](https://github.com/bpm-rocks/is).
 * No external commands.
 
 `libstring` is generated: edit the files in `lib/` (and `fragments/` for the case conversion fallbacks), then run `make` (`bpm run build`).
+
+
+Case conversion fallback
+------------------------
+
+`string::toLowerFallback()` and `string::toUpperFallback()` use the simple (one character to one character) mappings from the Unicode 18.0.0 character database, `UnicodeData.txt`. They do not use special casing (`ß` stays `ß` in uppercase) or language rules (Turkish dotted and dotless i).
+
+* Each direction is one table of about 10 KB, set with a single assignment when the library is loaded (`STRING_LOWER_MAP` and `STRING_UPPER_MAP`). `libstring` is about 35 KB.
+* ASCII letters are changed with 26 replacements. Each different non-ASCII character in the string is then looked up once in the table, so the time depends on the number of different characters more than on the length. Before Bash 4.2, long strings (300 bytes or more) are rebuilt in a loop because Bash's own replacement gets slow there. Compared with 2.0.0 (which ran about 1,300 replacements per call), `bench-test/tolower` is 1.5 to 12 times faster on Bash 3.2 and 2 to 24 times faster on Bash 5.3.
+* The string is handled as UTF-8 bytes (the functions set `LC_ALL=C` locally), so the result is the same in every locale, also beyond the BMP. In a locale that is not UTF-8 (such as `C`), UTF-8 text is still fully converted and nothing is corrupted. Bytes that are not part of a UTF-8 character are left unchanged. Text in another encoding (Latin-1, Shift JIS, ...) is not supported: its ASCII letter bytes are still changed, as are byte sequences that happen to form a UTF-8 letter.
+
+To update the table, replace `UnicodeData.txt` with the latest one from https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt, change the version in `util/build-case-change` and here, and run `make`. The generator works with Bash 3.2 and newer.
 
 
 API
@@ -163,7 +175,7 @@ Returns nothing.
 `string::toLowerFallback()`
 ---------------------------
 
-Converts a string to lowercase. Not locale-aware, but does handle Unicode.
+Converts a string to lowercase using the simple (one character to one character) Unicode mappings. Does not depend on the locale: the string is handled as UTF-8 and is converted the same way in every locale. Bytes that are not part of a UTF-8 character are left unchanged.
 
 * $1 - Destination variable name.
 * $2 - String to convert.
@@ -185,7 +197,7 @@ Returns nothing.
 `string::toUpperFallback()`
 ---------------------------
 
-Converts a string to uppercase. Not locale-aware, but does handle Unicode.
+Converts a string to uppercase using the simple (one character to one character) Unicode mappings. Does not depend on the locale: the string is handled as UTF-8 and is converted the same way in every locale. Bytes that are not part of a UTF-8 character are left unchanged.
 
 * $1 - Destination variable name.
 * $2 - String to convert.

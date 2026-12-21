@@ -47,3 +47,84 @@ unittest::case::toLowerFallback-mixed() {
     string::toLowerFallback result "Hello, WÖRLD 123!"
     [[ "$result" == "hello, wörld 123!" ]]
 }
+
+unittest::case::toLowerFallback-empty() {
+    local result
+    string::toLowerFallback result ""
+    [[ -z "$result" ]]
+}
+
+unittest::case::toLowerFallback-scripts() {
+    local result
+    string::toLowerFallback result "ÀÉÎÕÜ ΣΑΒ ΆΏ ПРИВЕТ ԱԲԳ ႠႡ ᲐᲑ ＡＢ"
+    [[ "$result" == "àéîõü σαβ άώ привет աբգ ⴀⴁ აბ ａｂ" ]]
+}
+
+unittest::case::toLowerFallback-titlecase() {
+    local result
+    string::toLowerFallback result "ǅ ǈ ǋ ǲ Ǆ"
+    [[ "$result" == "ǆ ǉ ǌ ǳ ǆ" ]]
+}
+
+unittest::case::toLowerFallback-beyond-bmp() {
+    local result
+    string::toLowerFallback result "𐐀𐐧 𞤀𞤡 𖹀 x𐐀y"
+    [[ "$result" == "𐐨𐑏 𞤢𞥃 𖹠 x𐐨y" ]]
+}
+
+unittest::case::toLowerFallback-to-ascii() {
+    local result
+    string::toLowerFallback result "K İ ẞ"
+    [[ "$result" == "k i ß" ]]
+}
+
+unittest::case::toLowerFallback-unmapped() {
+    local result
+    string::toLowerFallback result "àß ı 中文 € ✓ 😀"
+    [[ "$result" == "àß ı 中文 € ✓ 😀" ]]
+}
+
+unittest::case::toLowerFallback-repeated() {
+    local result
+    string::toLowerFallback result "ÄäÄ-ÖÖ-ÄÖ"
+    [[ "$result" == "äää-öö-äö" ]]
+}
+
+unittest::case::toLowerFallback-long() {
+    local expected i input result
+
+    # Long strings are rebuilt in a loop on Bash before 4.2.
+    input=
+    expected=
+
+    for ((i = 0; i < 40; i += 1)); do
+        input="${input}Ab ÄÖ Σ 𐐀 ß-"
+        expected="${expected}ab äö σ 𐐨 ß-"
+    done
+
+    string::toLowerFallback result "$input"
+    [[ "$result" == "$expected" ]]
+}
+
+unittest::case::toLowerFallback-c-locale() {
+    local LC_ALL=C result
+    string::toLowerFallback result "Ä Σ 𐐀 X"
+    [[ "$result" == "ä σ 𐐨 x" ]]
+}
+
+unittest::case::toLowerFallback-keeps-the-locale() {
+    local after before char result
+
+    # The length counts characters or bytes, depending on the locale.
+    char="Ä"
+    before="${LC_ALL-unset} ${#char}"
+    string::toLowerFallback result "$char"
+    after="${LC_ALL-unset} ${#char}"
+    [[ "$before" == "$after" ]]
+}
+
+unittest::case::toLowerFallback-invalid-utf8() {
+    local LC_ALL=C result
+    string::toLowerFallback result $'A\xc3B\xe9Z\xff\x80Ä'
+    [[ "$result" == $'a\xc3b\xe9z\xff\x80ä' ]]
+}

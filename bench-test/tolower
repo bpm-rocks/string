@@ -20,4 +20,19 @@ bench::test::tolower-fallback-unicode() {
     string::toLowerFallback result "Thing Onë And Thing Two Adventured"
 }
 
+# Several scripts, beyond the BMP too, with many different characters.
+bench::test::tolower-fallback-mixed() {
+    string::toLowerFallback result "Hello ÀÉÎÕÜ ΣΑΒ Привет ǅ STRASSE Ωmega café 𐐀𞤗"
+}
+
+# About 2,500 bytes.
+longString=
+for ((i = 0; i < 24; i += 1)); do
+    longString="$longString Hello ÀÉÎÕÜ ΣΑΒ Привет ǅ STRASSE Ωmega café 𐐀𞤗 Thing One And Thing Two Adventured"
+done
+
+bench::test::tolower-fallback-long() {
+    string::toLowerFallback result "$longString"
+}
+
 bench::auto

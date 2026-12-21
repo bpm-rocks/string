@@ -1,4 +1,101 @@
+
+# Converts a string to lowercase using the simple (one character to one
+# character) Unicode mappings. Does not depend on the locale: the string is
+# handled as UTF-8 and is converted the same way in every locale. Bytes that
+# are not part of a UTF-8 character are left unchanged.
+#
+# $1 - Destination variable name.
+# $2 - String to convert.
+#
+# Returns nothing.
+string::toLowerFallback() {
+    local LC_ALL=C char fast prefix rest result seen string
+
+    string=$2
+    string=${string//A/a}
+    string=${string//B/b}
+    string=${string//C/c}
+    string=${string//D/d}
+    string=${string//E/e}
+    string=${string//F/f}
+    string=${string//G/g}
+    string=${string//H/h}
+    string=${string//I/i}
+    string=${string//J/j}
+    string=${string//K/k}
+    string=${string//L/l}
+    string=${string//M/m}
+    string=${string//N/n}
+    string=${string//O/o}
+    string=${string//P/p}
+    string=${string//Q/q}
+    string=${string//R/r}
+    string=${string//S/s}
+    string=${string//T/t}
+    string=${string//U/u}
+    string=${string//V/v}
+    string=${string//W/w}
+    string=${string//X/x}
+    string=${string//Y/y}
+    string=${string//Z/z}
+    rest=$2
+    seen="|"
+    fast=
+
+    # Before Bash 4.2, replacing text takes time proportional to the square
+    # of the length. Long strings are then rebuilt piece by piece instead.
+    if [[ "${#string}" -lt 300 ]] || [[ "${BASH_VERSINFO[0]}" -gt 4 ]] || [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 2 ]]; then
+        fast=true
     fi
+
+    # Look up each different non-ASCII character once. LC_ALL=C makes the
+    # lengths and offsets count bytes.
+    while prefix=${rest%%[^[:ascii:]]*}; [[ "${#prefix}" -lt "${#rest}" ]]; do
+        rest=${rest:${#prefix}}
+        char=${rest:0:1}
+
+        # Use the whole UTF-8 sequence, based on its first byte.
+        case "$char" in
+            [$'\xc0'-$'\xdf'])
+                char=${rest:0:2}
+                ;;
+
+            [$'\xe0'-$'\xef'])
+                char=${rest:0:3}
+                ;;
+
+            [$'\xf0'-$'\xf7'])
+                char=${rest:0:4}
+                ;;
+        esac
+
+        if [[ -n "$fast" ]]; then
+            rest=${rest//"$char"/}
+        else
+            rest=${rest:${#char}}
+
+            if [[ "$seen" == *"|$char|"* ]]; then
+                continue
+            fi
+
+            seen="$seen$char|"
+        fi
+
+        if [[ "$STRING_LOWER_MAP" =~ "|$char"([^|]*) ]]; then
+            if [[ -n "$fast" ]]; then
+                string=${string//"$char"/"${BASH_REMATCH[1]}"}
+            else
+                result=
+
+                while prefix=${string%%"$char"*}; [[ "${#prefix}" -lt "${#string}" ]]; do
+                    result="$result$prefix${BASH_REMATCH[1]}"
+                    string=${string:${#prefix}+${#char}}
+                done
+
+                string=$result$string
+            fi
+        fi
+    done
 
     local "${1-}" && assign::value "$1" "$string"
 }

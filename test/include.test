@@ -18,7 +18,7 @@ unittest::setup() {
     printf '[dependencies]\nis=./is\nassign=./assign\nstring=./string\n' > "$projectDir/bpm.ini" || return 1
     # The script's code is written as is, without expanding anything.
     # shellcheck disable=SC2016
-    printf '%s\n' '#!/usr/bin/env bash' '. bpm' 'bpm::include string' 'string::trim t "  Hello  "' 'string::toUpper u "$t"' 'string::toHex h "$u"' 'echo "$u $h"' > "$projectDir/script" || return 1
+    printf '%s\n' '#!/usr/bin/env bash' '. bpm' 'bpm::include string' 'string::trim t "  Hello  "' 'string::toUpper u "$t"' 'string::toHex h "$u"' 'string::toUpperFallback f "ä𐐨"' 'echo "$u $h $f"' > "$projectDir/script" || return 1
     (cd "$projectDir" && HOME="$projectDir/home" bpm install > /dev/null 2>&1)
 }
 
@@ -30,7 +30,7 @@ unittest::case::bpm-include-loads-the-library-and-assign() {
     local result
 
     result=$(cd "$projectDir" && HOME="$projectDir/home" "$BASH" ./script)
-    [[ "$result" == "HELLO 48454C4C4F" ]]
+    [[ "$result" == "HELLO 48454C4C4F Ä𐐀" ]]
 }
 
 unittest::case::loading-runs-no-commands() {
@@ -49,10 +49,17 @@ unittest::case::loading-defines-the-case-functions() {
     PATH="" "$BASH" -c '. ../libstring && declare -F string::toLower string::toUpper string::toLowerFallback string::toUpperFallback > /dev/null'
 }
 
+unittest::case::loading-sets-the-case-tables() {
+    # Each table is one assignment of "|"-separated character pairs. The
+    # variables are expanded by the new shell.
+    # shellcheck disable=SC2016
+    PATH="" "$BASH" -c '. ../libstring && [[ "$STRING_LOWER_MAP" == "|Àà|"*"|" && "$STRING_UPPER_MAP" == "|µΜ|"*"|" ]]'
+}
+
 unittest::case::bpm-bundle-accepts-the-library() {
     local result
 
     (cd "$projectDir" && HOME="$projectDir/home" bpm bundle -o bundled script > /dev/null 2>&1) || return 1
     result=$(PATH=/bin:/usr/bin "$BASH" "$projectDir/bundled") || return 1
-    [[ "$result" == "HELLO 48454C4C4F" ]]
+    [[ "$result" == "HELLO 48454C4C4F Ä𐐀" ]]
 }

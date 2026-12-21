@@ -47,3 +47,84 @@ unittest::case::toUpperFallback-mixed() {
     string::toUpperFallback result "Hello, Wörld 123!"
     [[ "$result" == "HELLO, WÖRLD 123!" ]]
 }
+
+unittest::case::toUpperFallback-empty() {
+    local result
+    string::toUpperFallback result ""
+    [[ -z "$result" ]]
+}
+
+unittest::case::toUpperFallback-scripts() {
+    local result
+    string::toUpperFallback result "àéîõüÿ σαβ άώ привет աբգ ⴀⴁ აბ ａｂ"
+    [[ "$result" == "ÀÉÎÕÜŸ ΣΑΒ ΆΏ ПРИВЕТ ԱԲԳ ႠႡ ᲐᲑ ＡＢ" ]]
+}
+
+unittest::case::toUpperFallback-titlecase() {
+    local result
+    string::toUpperFallback result "ǅ ǈ ǋ ǲ ǆ"
+    [[ "$result" == "Ǆ Ǉ Ǌ Ǳ Ǆ" ]]
+}
+
+unittest::case::toUpperFallback-beyond-bmp() {
+    local result
+    string::toUpperFallback result "𐐨𐑏 𞤢𞥃 𖹠 X𐐨Y"
+    [[ "$result" == "𐐀𐐧 𞤀𞤡 𖹀 X𐐀Y" ]]
+}
+
+unittest::case::toUpperFallback-to-ascii() {
+    local result
+    string::toUpperFallback result "ı ſ"
+    [[ "$result" == "I S" ]]
+}
+
+unittest::case::toUpperFallback-unmapped() {
+    local result
+    string::toUpperFallback result "ÀẞßŉİK 中文 € ✓ 😀"
+    [[ "$result" == "ÀẞßŉİK 中文 € ✓ 😀" ]]
+}
+
+unittest::case::toUpperFallback-repeated() {
+    local result
+    string::toUpperFallback result "äÄä-öö-äö"
+    [[ "$result" == "ÄÄÄ-ÖÖ-ÄÖ" ]]
+}
+
+unittest::case::toUpperFallback-long() {
+    local expected i input result
+
+    # Long strings are rebuilt in a loop on Bash before 4.2.
+    input=
+    expected=
+
+    for ((i = 0; i < 40; i += 1)); do
+        input="${input}aB äö σ 𐐨 µ-"
+        expected="${expected}AB ÄÖ Σ 𐐀 Μ-"
+    done
+
+    string::toUpperFallback result "$input"
+    [[ "$result" == "$expected" ]]
+}
+
+unittest::case::toUpperFallback-c-locale() {
+    local LC_ALL=C result
+    string::toUpperFallback result "ä σ 𐐨 x"
+    [[ "$result" == "Ä Σ 𐐀 X" ]]
+}
+
+unittest::case::toUpperFallback-keeps-the-locale() {
+    local after before char result
+
+    # The length counts characters or bytes, depending on the locale.
+    char="ä"
+    before="${LC_ALL-unset} ${#char}"
+    string::toUpperFallback result "$char"
+    after="${LC_ALL-unset} ${#char}"
+    [[ "$before" == "$after" ]]
+}
+
+unittest::case::toUpperFallback-invalid-utf8() {
+    local LC_ALL=C result
+    string::toUpperFallback result $'a\xc3b\xe9z\xff\x80ä'
+    [[ "$result" == $'A\xc3B\xe9Z\xff\x80Ä' ]]
+}
