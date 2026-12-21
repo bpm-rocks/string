@@ -18,162 +18,86 @@ unittest::case::toUpper-e() {
     [[ "$result" == "E" ]]
 }
 
-unittest::case::toUpperFallback-e() {
-    local result
-    string::toUpperFallback result "e"
-    [[ "$result" == "E" ]]
-}
-
-unittest::case::toUpper-umlaut() {
-    local result
-    string::toUpper result "ä"
-    [[ "$result" == "Ä" ]]
-}
-
-unittest::case::toUpperFallback-umlaut() {
-    local result
-    string::toUpperFallback result "ä"
-    [[ "$result" == "Ä" ]]
-}
-
-unittest::case::toUpper-mixed() {
-    local result
-    string::toUpper result "Hello, World 123!"
-    [[ "$result" == "HELLO, WORLD 123!" ]]
-}
-
-unittest::case::toUpperFallback-mixed() {
-    local result
-    string::toUpperFallback result "Hello, Wörld 123!"
-    [[ "$result" == "HELLO, WÖRLD 123!" ]]
-}
-
-unittest::case::toUpperFallback-empty() {
-    local result
-    string::toUpperFallback result ""
+unittest::case::toUpper-empty() {
+    local result=x
+    string::toUpper result ""
     [[ -z "$result" ]]
 }
 
-unittest::case::toUpperFallback-scripts() {
+unittest::case::toUpper-all-ascii() {
     local result
-    string::toUpperFallback result "àéîõüÿ σαβ άώ привет աբգ ⴀⴁ აბ ａｂ"
-    [[ "$result" == "ÀÉÎÕÜŸ ΣΑΒ ΆΏ ПРИВЕТ ԱԲԳ ႠႡ ᲐᲑ ＡＢ" ]]
+    string::toUpper result '@ABCDEFGHIJKLMNOPQRSTUVWXYZ[`abcdefghijklmnopqrstuvwxyz{ 0189~'
+    [[ "$result" == '@ABCDEFGHIJKLMNOPQRSTUVWXYZ[`ABCDEFGHIJKLMNOPQRSTUVWXYZ{ 0189~' ]]
 }
 
-unittest::case::toUpperFallback-titlecase() {
+# Only ASCII letters change. Letters outside ASCII stay as they are, in every
+# locale.
+unittest::case::toUpper-only-ascii-current-locale() {
     local result
-    string::toUpperFallback result "ǅ ǈ ǋ ǲ ǆ"
-    [[ "$result" == "Ǆ Ǉ Ǌ Ǳ Ǆ" ]]
+    string::toUpper result "Hello, wörld ä σ 𐐨 ı ß"
+    [[ "$result" == "HELLO, WöRLD ä σ 𐐨 ı ß" ]]
 }
 
-unittest::case::toUpperFallback-beyond-bmp() {
-    local result
-    string::toUpperFallback result "𐐨𐑏 𞤢𞥃 𖹠 X𐐨Y"
-    [[ "$result" == "𐐀𐐧 𞤀𞤡 𖹀 X𐐀Y" ]]
+unittest::case::toUpper-only-ascii-c-locale() {
+    local LC_ALL=C result
+    string::toUpper result "Hello, wörld ä σ 𐐨 ı ß"
+    [[ "$result" == "HELLO, WöRLD ä σ 𐐨 ı ß" ]]
 }
 
-unittest::case::toUpperFallback-to-ascii() {
-    local result
-    string::toUpperFallback result "ı ſ"
-    [[ "$result" == "I S" ]]
+unittest::case::toUpper-only-ascii-utf8-locale() {
+    local LC_ALL=C.UTF-8 result
+    string::toUpper result "Hello, wörld ä σ 𐐨 ı ß"
+    [[ "$result" == "HELLO, WöRLD ä σ 𐐨 ı ß" ]]
 }
 
-unittest::case::toUpperFallback-unmapped() {
-    local result
-    string::toUpperFallback result "ÀẞßŉİK 中文 € ✓ 😀"
-    [[ "$result" == "ÀẞßŉİK 中文 € ✓ 😀" ]]
-}
-
-unittest::case::toUpperFallback-repeated() {
-    local result
-    string::toUpperFallback result "äÄä-öö-äö"
-    [[ "$result" == "ÄÄÄ-ÖÖ-ÄÖ" ]]
-}
-
-unittest::case::toUpperFallback-long() {
+unittest::case::toUpper-long() {
     local expected i input result
 
-    # Long strings are rebuilt in a loop on Bash before 4.2.
     input=
     expected=
 
     for ((i = 0; i < 40; i += 1)); do
-        input="${input}aB äö σ 𐐨 µ-"
-        expected="${expected}AB ÄÖ Σ 𐐀 Μ-"
+        input="${input}Ab äö σ-"
+        expected="${expected}AB äö σ-"
     done
 
-    string::toUpperFallback result "$input"
+    string::toUpper result "$input"
     [[ "$result" == "$expected" ]]
 }
 
-unittest::case::toUpperFallback-c-locale() {
-    local LC_ALL=C result
-    string::toUpperFallback result "ä σ 𐐨 x"
-    [[ "$result" == "Ä Σ 𐐀 X" ]]
+# A byte above 0x7F is never changed, alone or next to letters.
+unittest::case::toUpper-high-bytes-unchanged() {
+    local byte i locale result
+
+    for locale in C C.UTF-8; do
+        for ((i = 128; i < 256; i += 1)); do
+            printf -v byte "\\\\x%02x" "$i"
+            # The format is only a \x escape, which printf turns into a byte.
+            # shellcheck disable=SC2059
+            printf -v byte "$byte"
+            LC_ALL=$locale string::toUpper result "a${byte}Z" || return 1
+            (LC_ALL=C; [[ "$result" == ?"$byte"? && "${#result}" -eq 3 ]]) || return 1
+        done
+    done
 }
 
-unittest::case::toUpperFallback-keeps-the-locale() {
+unittest::case::toUpper-keeps-the-locale() {
     local after before char result
 
     # The length counts characters or bytes, depending on the locale.
-    char="ä"
+    char="Ä"
     before="${LC_ALL-unset} ${#char}"
-    string::toUpperFallback result "$char"
+    string::toUpper result "$char"
     after="${LC_ALL-unset} ${#char}"
     [[ "$before" == "$after" ]]
 }
 
-unittest::case::toUpperFallback-invalid-utf8() {
-    local LC_ALL=C result
-    string::toUpperFallback result $'a\xc3b\xe9z\xff\x80ä'
-    [[ "$result" == $'A\xc3B\xe9Z\xff\x80Ä' ]]
+unittest::case::toUpper-destination-named-string() {
+    local string
+    string::toUpper string "title"
+    [[ "$string" == "TITLE" ]]
 }
 
-# Runs every invalid or cut short UTF-8 case, short and long (long strings are
-# rebuilt in a loop on Bash before 4.2). Results are compared byte by byte.
-#
-# $1 - Function to call.
-invalidCases() {
-    local fn=$1
-
-    check() {
-        local expected i input result
-
-        input=$1
-        expected=$2
-
-        for ((i = 0; i < 6; i += 1)); do
-            input="$input$input"
-            expected="$expected$expected"
-        done
-
-        "$fn" result "$1" || return 1
-        (LC_ALL=C; [[ "$result" == "$2" ]]) || return 1
-        "$fn" result "$input" || return 1
-        (LC_ALL=C; [[ "$result" == "$expected" ]])
-    }
-
-    check $'\xc3' $'\xc3' || return 1
-    check $'\xc3\x89\xc3' $'\xc3\x89\xc3' || return 1
-    check $'\xc3\xa0\xc3\x89\xc3' $'\xc3\x80\xc3\x89\xc3' || return 1
-    check $'\xc4\xb1 \xc4' $'I \xc4' || return 1
-    check $'\xc4a\xc4\xb1' $'\xc4AI' || return 1
-    check $'\x80\xc3\xa0\xbf' $'\x80\xc3\x80\xbf' || return 1
-    check $'\xc3\xc3\xa0' $'\xc3\xc3\x80' || return 1
-    check $'\xf0\x90\x90a\xf0\x90\x90\xa8' $'\xf0\x90\x90A\xf0\x90\x90\x80' || return 1
-    check $'\xc0\x80\xc1\xbf\xe0\x80\x80\xed\xa0\x80\xf4\x90\x80\x80\xf5\x80\xff' $'\xc0\x80\xc1\xbf\xe0\x80\x80\xed\xa0\x80\xf4\x90\x80\x80\xf5\x80\xff' || return 1
-}
-
-unittest::case::toUpperFallback-invalid-utf8-current-locale() {
-    invalidCases string::toUpperFallback
-}
-
-unittest::case::toUpperFallback-invalid-utf8-c-locale() {
-    local LC_ALL=C
-    invalidCases string::toUpperFallback
-}
-
-unittest::case::toUpperFallback-invalid-utf8-utf8-locale() {
-    local LC_ALL=C.UTF-8
-    invalidCases string::toUpperFallback
+unittest::case::toUpper-no-fallback-function() {
+    ! declare -F string::toUpperFallback > /dev/null
 }

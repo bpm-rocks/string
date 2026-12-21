@@ -1,7 +1,7 @@
 BPM Library: String
 ===================
 
-String manipulation in Bash: trim, split, search, change case, escape and hex encode. Uses [bpm](https://github.com/bpm-rocks/bpm) for packaging; it needs the [assign](https://github.com/bpm-rocks/assign) library.
+String manipulation in Bash: trim, split, search, change the case of ASCII letters, escape and hex encode. Uses [bpm](https://github.com/bpm-rocks/bpm) for packaging; it needs the [assign](https://github.com/bpm-rocks/assign) library.
 
     #!/usr/bin/env bash
     . bpm
@@ -22,7 +22,7 @@ Installation
 Add to your `bpm.ini` file the following dependency.
 
     [dependencies]
-    string=^2.0.0
+    string=^3.0.0
 
 Run `bpm install` to add the library with `assign` and `is`. Finally, use it in your scripts.
 
@@ -36,24 +36,18 @@ Run `bpm install` to add the library with `assign` and `is`. Finally, use it in 
 Requirements
 ============
 
-* Bash 3.2 or newer. On Bash before 4.2, `string::toLower()` and `string::toUpper()` use the slower fallback functions because Bash has no built-in case conversion (see [Case conversion fallback](#case-conversion-fallback)).
+* Bash 3.2 or newer.
 * bpm 2.x (`bpm=>=2.0.0 <3.0.0` in `bpm.ini`). bpm 1.x installs string 1.x.
 * [assign](https://github.com/bpm-rocks/assign) `^2.0.0`, which needs [is](https://github.com/bpm-rocks/is).
 * No external commands.
 
-`libstring` is generated: edit the files in `lib/` (and `fragments/` for the case conversion fallbacks), then run `make` (`bpm run build`).
+`libstring` is generated: edit the files in `lib/`, then run `make` (`bpm run build`).
 
 
-Case conversion fallback
-------------------------
+Case conversion
+---------------
 
-`string::toLowerFallback()` and `string::toUpperFallback()` use the simple (one character to one character) mappings from the Unicode 18.0.0 character database, `UnicodeData.txt`. They do not use special casing (`ß` stays `ß` in uppercase) or language rules (Turkish dotted and dotless i).
-
-* Each direction is one table of about 11 KB, set with a single assignment when the library is loaded (`STRING_LOWER_MAP` and `STRING_UPPER_MAP`, entries `|from>to|`). `libstring` is about 39 KB.
-* ASCII letters are changed with 26 replacements. Each different non-ASCII character in the string is then looked up once in the table, so the time depends on the number of different characters more than on the length. Before Bash 4.2, long strings (300 bytes or more) are rebuilt in a loop because Bash's own replacement gets slow there. Compared with 2.0.0 (which ran about 1,300 replacements per call), `bench-test/tolower` is 1.1 to 9 times faster on Bash 3.2 and 1.7 to 18 times faster on Bash 5.3.
-* The string is handled as UTF-8 bytes (the functions set `LC_ALL=C` locally), so the result is the same in every locale, also beyond the BMP. In a locale that is not UTF-8 (such as `C`), UTF-8 text is still fully converted and nothing is corrupted. Bytes that are not part of a complete, well-formed UTF-8 sequence (stray continuation bytes, invalid first bytes, sequences cut short) are skipped one at a time and left unchanged; they never change the characters around them. Text in another encoding (Latin-1, Shift JIS, ...) is not supported: its ASCII letter bytes are still changed, as are byte sequences that happen to form a UTF-8 letter.
-
-To update the table, replace `UnicodeData.txt` with the latest one from https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt, change the version in `util/build-case-change` and here, and run `make`. The generator works with Bash 3.2 and newer.
+`string::toLower()` and `string::toUpper()` change ASCII letters (`A` to `Z`) only, and give the same result in every locale and every version of Bash. For Unicode letters (`Ä`, `Σ`, `Ж`, ...), use the [unicase](https://github.com/bpm-rocks/unicase) library, which holds the Unicode tables that were part of this library until 2.1.0.
 
 
 API
@@ -164,21 +158,15 @@ Returns nothing.
 `string::toLower()`
 -------------------
 
-Converts a string to lowercase. Uses Bash's built-in conversion, which depends on the current locale (LC_CTYPE); use `string::toLowerFallback()` for Unicode conversion that does not depend on the locale. On Bash before 4.2, this calls `string::toLowerFallback()`.
+Converts ASCII letters in a string to lowercase. Other bytes, including letters outside ASCII such as "Ä", are left unchanged, so the result is the same in every locale and every version of Bash. For Unicode case conversion, use `unicase::toLower` from the unicase library.
 
 * $1 - Destination variable name.
 * $2 - String to convert.
 
-Returns nothing.
+Examples
 
-
-`string::toLowerFallback()`
----------------------------
-
-Converts a string to lowercase using the simple (one character to one character) Unicode mappings. Does not depend on the locale: the string is handled as UTF-8 and is converted the same way in every locale. Bytes that are not part of a UTF-8 character are left unchanged.
-
-* $1 - Destination variable name.
-* $2 - String to convert.
+    string::toLower result "Hello ÄRGER"
+    # result="hello Ärger"
 
 Returns nothing.
 
@@ -186,21 +174,15 @@ Returns nothing.
 `string::toUpper()`
 -------------------
 
-Converts a string to uppercase. Uses Bash's built-in conversion, which depends on the current locale (LC_CTYPE); use `string::toUpperFallback()` for Unicode conversion that does not depend on the locale. On Bash before 4.2, this calls `string::toUpperFallback()`.
+Converts ASCII letters in a string to uppercase. Other bytes, including letters outside ASCII such as "Ä", are left unchanged, so the result is the same in every locale and every version of Bash. For Unicode case conversion, use `unicase::toUpper` from the unicase library.
 
 * $1 - Destination variable name.
 * $2 - String to convert.
 
-Returns nothing.
+Examples
 
-
-`string::toUpperFallback()`
----------------------------
-
-Converts a string to uppercase using the simple (one character to one character) Unicode mappings. Does not depend on the locale: the string is handled as UTF-8 and is converted the same way in every locale. Bytes that are not part of a UTF-8 character are left unchanged.
-
-* $1 - Destination variable name.
-* $2 - String to convert.
+    string::toUpper result "Hello ärger"
+    # result="HELLO äRGER"
 
 Returns nothing.
 
@@ -230,6 +212,17 @@ Trim strings from the front or end of a string.
 Returns nothing.
 
 [//]: # (AUTOGENERATED FROM libstring - END)
+
+
+Upgrading to 3.0.0
+==================
+
+String 3.0.0 moved the Unicode case conversion to the new [unicase](https://github.com/bpm-rocks/unicase) library, so that scripts which only trim, split or search text no longer carry its tables. `libstring` went from about 39 KB to about 10 KB.
+
+* `string::toLower()` and `string::toUpper()` now change ASCII letters only, on every Bash version and in every locale. Before, they used Bash's own conversion on Bash 4.2 and newer, which follows the locale (`Ä` became `ä` in a UTF-8 locale but not in the `C` locale), and the Unicode tables on older Bash. For names, keys and identifiers this is usually what you want, and the result no longer depends on where the script runs.
+* `string::toLowerFallback()` and `string::toUpperFallback()` are gone, as are the `STRING_LOWER_MAP` and `STRING_UPPER_MAP` variables. Use `unicase::toLower()` and `unicase::toUpper()` from [unicase](https://github.com/bpm-rocks/unicase), which give the same results.
+* To keep Unicode conversion, add `unicase=^1.0.0` to `[dependencies]`, `bpm::include unicase`, and call `unicase::toLower` / `unicase::toUpper` instead of `string::toLower` / `string::toUpper` (or the fallback functions).
+* All other functions are unchanged. A library that only uses them can accept both versions with `string=^2.0.0 || ^3.0.0`.
 
 
 Upgrading from 1.x
