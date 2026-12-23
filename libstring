@@ -160,10 +160,10 @@ string::split() {
 #
 # Returns nothing.
 string::toHex() {
-    local fixed hex IFS LC_CTYPE pattern probe
+    local fixed hex IFS LC_ALL pattern probe
 
     IFS=$' \n' # Work around crazy array slicing bug before bash 4.0-rc1.
-    LC_CTYPE=C
+    LC_ALL=C # LC_ALL overrides LC_CTYPE, so set LC_ALL to work byte by byte.
     hex=
 
     if [[ -n "$2" ]]; then

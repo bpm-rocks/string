@@ -42,3 +42,23 @@ unittest::case::toHex-high-bytes() {
     string::toHex result $'\x80\x0f\xff\x7f'
     [[ "$result" == "800FFF7F" ]]
 }
+
+# LC_ALL overrides LC_CTYPE. With only LC_CTYPE=C set inside toHex, Bash 3.2
+# under a UTF-8 LC_ALL encoded only the first byte of each character.
+toHexWithLcAll() {
+    local LC_ALL=$1 result
+    string::toHex result "aé€"
+    [[ "$result" == "61C3A9E282AC" ]]
+}
+
+unittest::case::toHex-lc-all-c() {
+    toHexWithLcAll C
+}
+
+unittest::case::toHex-lc-all-c-utf8() {
+    toHexWithLcAll C.UTF-8
+}
+
+unittest::case::toHex-lc-all-en-us-utf8() {
+    toHexWithLcAll en_US.UTF-8
+}
